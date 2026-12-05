@@ -238,6 +238,115 @@ const handleGetAllContactsWithoutPagination = async (req, res) => {
   }
 };
 
+const handleGetAllContactNumbers = async (req, res) => {
+  try {
+    const {
+      search,
+      selectedName,
+      selectedProfileName,
+      selectedCompanyName,
+      selectedDesignation,
+      selectedCompanyEmail,
+      selectedPersonalEmail,
+      selectedTag,
+      groupName,
+      campaignName, // ✅ Added missing parameter
+    } = req.query;
+
+    const query = {};
+    const orConditions = [];
+
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+      orConditions.push(
+        { profile: searchRegex },
+        { From: searchRegex },
+        { Name: searchRegex },
+        { CompanyName: searchRegex },
+        { Designation: searchRegex },
+        { PersonalEmail: searchRegex },
+        { CompanyEmail: searchRegex },
+        { tags: { $elemMatch: { $regex: searchRegex } } },
+        { GroupName: { $elemMatch: { $regex: searchRegex } } }
+      );
+    }
+
+    // Individual filters (added as AND conditions)
+    if (groupName) {
+      query.GroupName = { $elemMatch: { $regex: new RegExp(groupName, "i") } };
+    }
+    if (selectedName) {
+      query.Name = new RegExp(selectedName, "i");
+    }
+    if (selectedProfileName) {
+      query.profile = new RegExp(selectedProfileName, "i");
+    }
+
+    // ✅ UPDATED: Handle multiple company names (same as paginated version)
+    if (selectedCompanyName) {
+      const companies = selectedCompanyName
+        .split(",")
+        .map((c) => c.trim())
+        .filter(Boolean);
+      if (companies.length > 0) {
+        query.CompanyName = { $in: companies };
+      }
+    }
+
+    // ✅ UPDATED: Handle multiple designations (same as paginated version)
+    if (selectedDesignation) {
+      const designations = selectedDesignation
+        .split(",")
+        .map((d) => d.trim())
+        .filter(Boolean);
+      if (designations.length > 0) {
+        query.Designation = { $in: designations };
+      }
+    }
+
+    if (selectedCompanyEmail) {
+      query.CompanyEmail = new RegExp(selectedCompanyEmail, "i");
+    }
+    if (selectedPersonalEmail) {
+      query.PersonalEmail = new RegExp(selectedPersonalEmail, "i");
+    }
+    if (selectedTag) {
+      query.tags = { $elemMatch: { $regex: new RegExp(selectedTag, "i") } };
+    }
+
+    // ✅ Added missing campaign filter
+    if (campaignName) {
+      query["CampaignDetails.campaignName"] = {
+        $regex: new RegExp(campaignName, "i"),
+      };
+    }
+
+    // Attach OR filters if present
+    if (orConditions.length > 0) {
+      query.$or = orConditions;
+    }
+
+    // Numbers only: Select All needs just the phone numbers, so project
+    // only "From" instead of shipping full contact records (incl. the
+    // heavy CampaignDetails arrays) for thousands of contacts.
+    const docs = await Whatsapp.find(query).select("From").lean();
+    const data = [...new Set(docs.map((d) => d.From).filter(Boolean))];
+
+    return res.status(200).json({
+      success: true,
+      data,
+      totalCount: data.length,
+      message: "All Contact Numbers Fetched",
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+
 const handleAddContactListByAdmin = async (req, res) => {
   try {
     const Id = req.params.adminId;
@@ -1064,6 +1173,7 @@ const getDistinctCampaignsWithStatus = async (req, res) => {
 Object.assign(module.exports, {
   handleGetAllUserContacts,
   handleGetAllContactsWithoutPagination,
+  handleGetAllContactNumbers,
   handleAddContactListByAdmin,
   handleUpdateUserDetails,
   handleCreateNewContact,

@@ -381,11 +381,11 @@ const campaignFilterParam = Array.isArray(selectedCampaignFilter)
 const campaignFilterParam = Array.isArray(selectedCampaignFilter) 
   ? selectedCampaignFilter.join(",") 
   : "";
-      // Single request: getAllUserContactsFull returns every matching contact
-      // at once, instead of paging getAllUserContacts 200 at a time
-      // (for 3,470 contacts that was ~18 sequential requests).
+      // Single request to the numbers-only endpoint: Select All only needs
+      // phone numbers, so the server returns just those instead of full
+      // contact records (much smaller and faster than getAllUserContactsFull).
       const response = await axios.get(
-        `${import.meta.env.VITE_API_URL}/api/admin/getAllUserContactsFull/${userId}`,
+        `${import.meta.env.VITE_API_URL}/api/admin/getAllContactNumbers/${userId}`,
         {
           params: {
             search,
@@ -405,9 +405,7 @@ const campaignFilterParam = Array.isArray(selectedCampaignFilter)
         },
       );
 
-      const allPhoneNumbers = (response.data.data || [])
-        .map((item) => item?.From)
-        .filter(Boolean);
+      const allPhoneNumbers = (response.data.data || []).filter(Boolean);
       setSelectAllProgress(100);
 
       return allPhoneNumbers;

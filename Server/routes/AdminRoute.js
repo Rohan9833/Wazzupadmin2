@@ -53,6 +53,7 @@ const {
   handleGetSingleCampaignDetailsByName,
   handleGetSingleTemplateDetails,
   handleGetAllContactsWithoutPagination,
+  handleGetAllContactNumbers,
   handleAddFlows,
   handleDeleteParticularGroup,
   handleAddQuestions,
@@ -141,6 +142,9 @@ router.get("/getAllUserContacts/:adminId",handleGetAllUserContacts);
 
 //Get All Contact Details
 router.get("/getAllUserContactsFull/:userId", handleGetAllContactsWithoutPagination);
+
+//Get All Contact Numbers Only (fast path for Select All)
+router.get("/getAllContactNumbers/:userId", handleGetAllContactNumbers);
 
 
 

@@ -62,6 +62,7 @@ module.exports = {
   handleGetSingleCampaignDetailsByName: all.handleGetSingleCampaignDetailsByName,
   handleGetSingleTemplateDetails: all.handleGetSingleTemplateDetails,
   handleGetAllContactsWithoutPagination: all.handleGetAllContactsWithoutPagination,
+  handleGetAllContactNumbers: all.handleGetAllContactNumbers,
   handleAddFlows: all.handleAddFlows,
   handleDeleteParticularGroup: all.handleDeleteParticularGroup,
   handleAddQuestions: all.handleAddQuestions,

@@ -382,7 +382,7 @@ export const AllCampaign = () => {
     }
     try {
       const response = await axios.get(
-        `${API_BASE}/api/admin/getAllUserContactsFull/${userId}`,
+        `${API_BASE}/api/admin/getAllContactNumbers/${userId}`,
         {
           params: {
             search: search1,
@@ -778,7 +778,7 @@ export const AllCampaign = () => {
                           onChange={async (e) => {
                             if (e.target.checked) {
                               const all = await fetchAllContactNumbers();
-                              setCheckedItems(all.map((i) => i?.From).filter(Boolean));
+                              setCheckedItems(all.filter(Boolean));
                             } else { 
                               setCheckedItems([]); 
                             }
