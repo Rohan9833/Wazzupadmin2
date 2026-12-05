@@ -1,0 +1,11 @@
+node_modules/
+.env
+*.pem
+*.mp4
+*.mp3
+*.aac
+uploads/
+s3_uploads/
+WinstonLogs/
+videos/
+log.txt
