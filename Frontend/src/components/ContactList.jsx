@@ -1588,21 +1588,28 @@ await Promise.all([
                   </td>
                   <td className="py-1 text-center bg-white whitespace-nowrap text-xs text-gray-700 border-b border-gray-200 hover:bg-gray-50">
                     {(() => {
-                      // Get the relevant campaign based on filter
+                      // Display the exact CampaignDetails entry that satisfies
+                      // both active filters, not merely the first matching campaign.
                       let campaign = null;
 
-                      if (selectedCampaignFilter.length > 0) {
-  // If campaigns are selected, find the first matching one
-  campaign = msg.CampaignDetails?.find((c) =>
-    selectedCampaignFilter.includes(c.campaignName)
-  );
-} else if (selectedStatusFilter) {
-                        // If only status is selected, find the first campaign with that status
+                      if (selectedCampaignFilter.length > 0 && selectedStatusFilter) {
                         campaign = msg.CampaignDetails?.find(
-                          (c) => c.status === selectedStatusFilter,
+                          (c) =>
+                            selectedCampaignFilter.includes(c.campaignName) &&
+                            String(c.status || "").toLowerCase() ===
+                              selectedStatusFilter.toLowerCase(),
+                        );
+                      } else if (selectedCampaignFilter.length > 0) {
+                        campaign = msg.CampaignDetails?.find((c) =>
+                          selectedCampaignFilter.includes(c.campaignName),
+                        );
+                      } else if (selectedStatusFilter) {
+                        campaign = msg.CampaignDetails?.find(
+                          (c) =>
+                            String(c.status || "").toLowerCase() ===
+                            selectedStatusFilter.toLowerCase(),
                         );
                       } else {
-                        // Otherwise, get the last campaign
                         campaign =
                           msg.CampaignDetails?.[msg.CampaignDetails.length - 1];
                       }
