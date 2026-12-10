@@ -25,48 +25,18 @@ const applyCampaignStatusFilter = (query, campaignName, status, excludeCampaign)
   if (!names.length && !statusValue) return;
 
   const campaignCondition = names.length
-    ? { $in: names.map((n) => new RegExp(`^${escapeRegExp(n)}$`, "i")) }
+    ? { $in: names.map((n) => new RegExp("^" + escapeRegExp(n) + "$", "i")) }
+    : null;
+  const statusCondition = statusValue
+    ? new RegExp("^" + escapeRegExp(statusValue) + "$", "i")
     : null;
 
   const isExclude =
     excludeCampaign === true || String(excludeCampaign) === "true";
-  const statusCondition = statusValue
-    ? new RegExp(`^${escapeRegExp(statusValue)}// marketing/contacts — split from AdminController (phase 2, no behaviour change)
-const AdminModel = require("../Models/AdminModel");
-const Whatsapp = require("../Models/whatsappDataModel");
-const TemplateModel = require("../Models/TemplateModel");
-const fs = require("fs");
-const systemToken = process.env.SYSTEMTOKEN;
-const WABA_ID = process.env.WABA_ID;
-const axios = require("axios");
-const xlsx = require("xlsx");
-const CampaignModel = require("../Models/CampaignModel");
-
-const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-// Campaign + status filtering. Campaign name and status must match on the
-// SAME CampaignDetails entry ($elemMatch) — separate conditions on the array
-// would wrongly match a contact whose campaign is in one entry and whose
-// status is in a different campaign's entry.
-const applyCampaignStatusFilter = (query, campaignName, status, excludeCampaign) => {
-  const names = String(campaignName || "")
-    .split(",")
-    .map((n) => n.trim())
-    .filter(Boolean);
-  const statusValue = String(status || "").trim();
-
-  if (!names.length && !statusValue) return;
-
-  const campaignCondition = names.length
-    ? { $in: names.map((n) => new RegExp(`^${escapeRegExp(n)}$`, "i")) }
-    : null;
-
-, "i")
-    : null;
 
   if (isExclude && campaignCondition) {
     // Exclude selected campaigns, while still applying status to the
-    // remaining campaign entries. These must be separate array conditions.
+    // remaining campaign entries. These are separate array conditions.
     query.$and = [
       ...(query.$and || []),
       {
@@ -86,7 +56,6 @@ const applyCampaignStatusFilter = (query, campaignName, status, excludeCampaign)
   if (statusCondition) elem.status = statusCondition;
   query.CampaignDetails = { $elemMatch: elem };
 };
-
 
 const handleGetAllUserContacts = async (req, res) => {
   try {
