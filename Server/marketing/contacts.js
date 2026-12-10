@@ -9,6 +9,43 @@ const axios = require("axios");
 const xlsx = require("xlsx");
 const CampaignModel = require("../Models/CampaignModel");
 
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Campaign + status filtering. Campaign name and status must match on the
+// SAME CampaignDetails entry ($elemMatch) — separate conditions on the array
+// would wrongly match a contact whose campaign is in one entry and whose
+// status is in a different campaign's entry.
+const applyCampaignStatusFilter = (query, campaignName, status, excludeCampaign) => {
+  const names = String(campaignName || "")
+    .split(",")
+    .map((n) => n.trim())
+    .filter(Boolean);
+  const statusValue = String(status || "").trim();
+
+  if (!names.length && !statusValue) return;
+
+  const campaignCondition = names.length
+    ? { $in: names.map((n) => new RegExp(`^${escapeRegExp(n)}$`, "i")) }
+    : null;
+
+  const isExclude =
+    excludeCampaign === true || String(excludeCampaign) === "true";
+  if (isExclude) {
+    // Reverse toggle: keep only contacts that are NOT in the selected campaigns.
+    if (campaignCondition) {
+      query.CampaignDetails = {
+        $not: { $elemMatch: { campaignName: campaignCondition } },
+      };
+    }
+    return;
+  }
+
+  const elem = {};
+  if (campaignCondition) elem.campaignName = campaignCondition;
+  if (statusValue) elem.status = statusValue;
+  query.CampaignDetails = { $elemMatch: elem };
+};
+
 
 const handleGetAllUserContacts = async (req, res) => {
   try {
@@ -25,6 +62,8 @@ const handleGetAllUserContacts = async (req, res) => {
       selectedTag,
       groupName,
       campaignName,
+      status,
+      excludeCampaign,
     } = req.query;
 
     const skip = (page - 1) * limit;
@@ -89,11 +128,7 @@ const handleGetAllUserContacts = async (req, res) => {
     if (selectedTag) {
       query.tags = { $elemMatch: { $regex: new RegExp(selectedTag, "i") } };
     }
-    if (campaignName) {
-      query["CampaignDetails.campaignName"] = {
-        $regex: new RegExp(campaignName, "i"),
-      };
-    }
+    applyCampaignStatusFilter(query, campaignName, status, excludeCampaign);
 
     // Attach OR filters if present
     if (orConditions.length > 0) {
@@ -140,6 +175,8 @@ const handleGetAllContactsWithoutPagination = async (req, res) => {
       selectedTag,
       groupName,
       campaignName, // ✅ Added missing parameter
+      status,
+      excludeCampaign,
     } = req.query;
 
     const query = {};
@@ -203,12 +240,7 @@ const handleGetAllContactsWithoutPagination = async (req, res) => {
       query.tags = { $elemMatch: { $regex: new RegExp(selectedTag, "i") } };
     }
 
-    // ✅ Added missing campaign filter
-    if (campaignName) {
-      query["CampaignDetails.campaignName"] = {
-        $regex: new RegExp(campaignName, "i"),
-      };
-    }
+    applyCampaignStatusFilter(query, campaignName, status, excludeCampaign);
 
     // Attach OR filters if present
     if (orConditions.length > 0) {
@@ -251,6 +283,8 @@ const handleGetAllContactNumbers = async (req, res) => {
       selectedTag,
       groupName,
       campaignName, // ✅ Added missing parameter
+      status,
+      excludeCampaign,
     } = req.query;
 
     const query = {};
@@ -314,12 +348,7 @@ const handleGetAllContactNumbers = async (req, res) => {
       query.tags = { $elemMatch: { $regex: new RegExp(selectedTag, "i") } };
     }
 
-    // ✅ Added missing campaign filter
-    if (campaignName) {
-      query["CampaignDetails.campaignName"] = {
-        $regex: new RegExp(campaignName, "i"),
-      };
-    }
+    applyCampaignStatusFilter(query, campaignName, status, excludeCampaign);
 
     // Attach OR filters if present
     if (orConditions.length > 0) {
