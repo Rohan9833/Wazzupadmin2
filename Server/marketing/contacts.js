@@ -30,19 +30,60 @@ const applyCampaignStatusFilter = (query, campaignName, status, excludeCampaign)
 
   const isExclude =
     excludeCampaign === true || String(excludeCampaign) === "true";
-  if (isExclude) {
-    // Reverse toggle: keep only contacts that are NOT in the selected campaigns.
-    if (campaignCondition) {
-      query.CampaignDetails = {
-        $not: { $elemMatch: { campaignName: campaignCondition } },
-      };
-    }
+  const statusCondition = statusValue
+    ? new RegExp(`^${escapeRegExp(statusValue)}// marketing/contacts — split from AdminController (phase 2, no behaviour change)
+const AdminModel = require("../Models/AdminModel");
+const Whatsapp = require("../Models/whatsappDataModel");
+const TemplateModel = require("../Models/TemplateModel");
+const fs = require("fs");
+const systemToken = process.env.SYSTEMTOKEN;
+const WABA_ID = process.env.WABA_ID;
+const axios = require("axios");
+const xlsx = require("xlsx");
+const CampaignModel = require("../Models/CampaignModel");
+
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Campaign + status filtering. Campaign name and status must match on the
+// SAME CampaignDetails entry ($elemMatch) — separate conditions on the array
+// would wrongly match a contact whose campaign is in one entry and whose
+// status is in a different campaign's entry.
+const applyCampaignStatusFilter = (query, campaignName, status, excludeCampaign) => {
+  const names = String(campaignName || "")
+    .split(",")
+    .map((n) => n.trim())
+    .filter(Boolean);
+  const statusValue = String(status || "").trim();
+
+  if (!names.length && !statusValue) return;
+
+  const campaignCondition = names.length
+    ? { $in: names.map((n) => new RegExp(`^${escapeRegExp(n)}$`, "i")) }
+    : null;
+
+, "i")
+    : null;
+
+  if (isExclude && campaignCondition) {
+    // Exclude selected campaigns, while still applying status to the
+    // remaining campaign entries. These must be separate array conditions.
+    query.$and = [
+      ...(query.$and || []),
+      {
+        CampaignDetails: {
+          $not: { $elemMatch: { campaignName: campaignCondition } },
+        },
+      },
+      ...(statusCondition
+        ? [{ CampaignDetails: { $elemMatch: { status: statusCondition } } }]
+        : []),
+    ];
     return;
   }
 
   const elem = {};
   if (campaignCondition) elem.campaignName = campaignCondition;
-  if (statusValue) elem.status = statusValue;
+  if (statusCondition) elem.status = statusCondition;
   query.CampaignDetails = { $elemMatch: elem };
 };
 
