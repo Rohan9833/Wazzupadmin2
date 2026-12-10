@@ -329,6 +329,7 @@ const campaignFilterParam = Array.isArray(selectedCampaignFilter)
             groupName: selectedGroup,
             campaignName: campaignFilterParam,
             excludeCampaign: excludeCampaignFilter,
+            status: selectedStatusFilter,
             dbType,
           },
         },
@@ -347,6 +348,8 @@ const campaignFilterParam = Array.isArray(selectedCampaignFilter)
     selectedPersonalEmail,
     selectedTag,
     selectedGroup,
+    selectedCampaignFilter,
+    selectedStatusFilter,
     excludeCampaignFilter,
     userId,
     dbType,
@@ -535,6 +538,7 @@ const campaignFilterParam = Array.isArray(selectedCampaignFilter)
     selectedTag,
     selectedGroup,
     selectedCampaignFilter,
+    selectedStatusFilter,
   ]);
 
   const navigate = useNavigate();
